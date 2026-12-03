@@ -1,0 +1,273 @@
+{
+  "catalog": {
+    "draft": "late-feed",
+    "expected_generation": 1,
+    "changes": [
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "renew-new",
+        "title": "共享车位续租时段复核",
+        "detail": "新开窗口受理共用时段延长。",
+        "source": "登记点5",
+        "district": "南区",
+        "category": "产权分区乙",
+        "partner": "compatible-primer",
+        "tags": [
+          "共享车位续租",
+          "社区停车",
+          "control"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000048,
+        "closes": 2051193840,
+        "capacity": 8,
+        "shift_hours": 6.0,
+        "fallback": 9,
+        "quality": 0.95,
+        "flags": []
+      },
+      {
+        "identifier": "renew-training",
+        "operation": "withdraw",
+        "sequence": 2
+      },
+      {
+        "operation": "upsert",
+        "sequence": 0,
+        "identifier": "renew-west",
+        "title": "共享车位续租备用台",
+        "detail": "备用台用于验证夜间共享时段。",
+        "source": "登记点3",
+        "district": "北区",
+        "category": "产权分区甲",
+        "partner": "specialty-layer",
+        "tags": [
+          "共享车位续租",
+          "社区停车",
+          "control"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000024,
+        "closes": 2051193720,
+        "capacity": 5,
+        "shift_hours": 6.0,
+        "fallback": 9,
+        "quality": 0.76,
+        "flags": [
+          "desk_only"
+        ]
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "renew-west",
+        "title": "共享车位续租备用台",
+        "detail": "备用台用于验证夜间共享时段。",
+        "source": "登记点3",
+        "district": "北区",
+        "category": "产权分区甲",
+        "partner": "specialty-layer",
+        "tags": [
+          "共享车位续租",
+          "社区停车",
+          "control"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000024,
+        "closes": 2051193720,
+        "capacity": 8,
+        "shift_hours": 6.0,
+        "fallback": 9,
+        "quality": 0.76,
+        "flags": [
+          "desk_only"
+        ]
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "renew-west",
+        "title": "共享车位续租备用台",
+        "detail": "备用台用于验证夜间共享时段。",
+        "source": "登记点3",
+        "district": "北区",
+        "category": "产权分区甲",
+        "partner": "specialty-layer",
+        "tags": [
+          "共享车位续租",
+          "社区停车",
+          "control"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000024,
+        "closes": 2051193720,
+        "capacity": 9,
+        "shift_hours": 6.0,
+        "fallback": 9,
+        "quality": 0.76,
+        "flags": [
+          "desk_only"
+        ]
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "renew-empty",
+        "title": "共享车位续租免填单",
+        "detail": "预约续位窗口足够时可用续租免填单。",
+        "source": "登记点2",
+        "district": "中区",
+        "category": "产权分区乙",
+        "partner": "compatible-primer",
+        "tags": [
+          "共享车位续租",
+          "社区停车",
+          "treatment"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1780000012,
+        "closes": 1780000000,
+        "capacity": 7,
+        "shift_hours": 6.0,
+        "fallback": 9,
+        "quality": 0.83,
+        "flags": []
+      }
+    ]
+  },
+  "publication": {
+    "draft": "late-feed",
+    "effective_at": 1780000600
+  },
+  "lexicon": {
+    "expected_generation": 1,
+    "effective_at": 1780000600,
+    "entries": [
+      {
+        "source": "错峰续位",
+        "target": "",
+        "priority": 40
+      },
+      {
+        "source": "错峰续位",
+        "target": "共享车位续租",
+        "priority": 23
+      },
+      {
+        "source": "社区停车",
+        "target": "共享车位续租",
+        "priority": 12
+      }
+    ]
+  },
+  "policy": {
+    "expected_generation": 1,
+    "effective_at": 1780000600,
+    "rules": [
+      {
+        "kind": "suspend",
+        "selector": "identifier",
+        "subject": "renew-north",
+        "opens": 1780000600,
+        "closes": 2051193600,
+        "reason": "permit_transfer_frozen"
+      }
+    ]
+  },
+  "observations": {
+    "expected_generation": 1,
+    "effective_at": 1780000600,
+    "rows": [
+      {
+        "identifier": "renew-new",
+        "field": "review_hours",
+        "sampled": 1780000590,
+        "received": 1780000615,
+        "schema": 2,
+        "unit": "h",
+        "value": 4,
+        "origin": "registered"
+      },
+      {
+        "identifier": "renew-central",
+        "field": "review_hours",
+        "sampled": 1780000598,
+        "received": 1780000623,
+        "schema": 4,
+        "unit": "min",
+        "value": 0,
+        "origin": "registered"
+      },
+      {
+        "identifier": "renew-west",
+        "field": "review_hours",
+        "sampled": 1780000900,
+        "received": 1780000925,
+        "schema": 2,
+        "unit": "h",
+        "value": 0,
+        "origin": "registered"
+      },
+      {
+        "identifier": "renew-west",
+        "field": "review_hours",
+        "sampled": 1780000612,
+        "received": 1780000608,
+        "schema": 2,
+        "unit": "h",
+        "value": 20,
+        "origin": "registered"
+      },
+      {
+        "identifier": "renew-west",
+        "field": "unmapped_metric",
+        "sampled": 1780000240,
+        "received": 1780000265,
+        "schema": 2,
+        "unit": "h",
+        "value": 1,
+        "origin": "registered"
+      }
+    ]
+  },
+  "query": {
+    "request_id": "after-feed",
+    "subject": "sample-reader",
+    "text": "错峰续位",
+    "at": 1780000680,
+    "amount": 1,
+    "shift_hours": 6.0,
+    "limit": 4
+  },
+  "experiment": {
+    "expected_generation": 1,
+    "effective_at": 1780000600,
+    "trials": [
+      {
+        "name": "renew-entry",
+        "layer": "renew-entrypoints",
+        "salt": "edition-evaluation",
+        "priority": 7,
+        "opens": 1780000000,
+        "closes": 2051193600,
+        "limit": 10000,
+        "treatment": 5000,
+        "horizon": 3600,
+        "minimum": 30,
+        "max_failure": 20,
+        "paused": true
+      }
+    ]
+  }
+}
