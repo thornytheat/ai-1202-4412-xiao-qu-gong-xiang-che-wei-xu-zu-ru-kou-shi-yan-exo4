@@ -40,7 +40,7 @@ class Service(ThreadingHTTPServer):
 
     def routes(self):
         base = ['GET /healthz', 'GET /routes', f'POST {ROOT_ROUTE}', f'GET {ROOT_ROUTE}/receipt?request_id=…',
-                f'POST {ROOT_ROUTE}/feedback', 'GET /api/admin/editions']
+                f'POST {ROOT_ROUTE}/feedback', f'POST {ROOT_ROUTE}/amend', 'GET /api/admin/editions']
         return base + [f'POST /api/admin/{name}' for name in self.desk.commands]
 
 
@@ -94,6 +94,8 @@ class JSONHandler(BaseHTTPRequestHandler):
                 return server.desk.manage(operation, self.payload())
         if found.path == ROOT_ROUTE and self.command == 'POST':
             return server.desk.search(self.payload(), server.principal(self.headers.get('Authorization')))
+        if found.path == ROOT_ROUTE + '/amend' and self.command == 'POST':
+            return server.desk.amend(self.payload(), server.principal(self.headers.get('Authorization')))
         if found.path == ROOT_ROUTE + '/feedback' and self.command == 'POST':
             return server.desk.feedback(server.principal(self.headers.get('Authorization')), self.payload())
         if found.path == ROOT_ROUTE + '/receipt' and self.command == 'GET':

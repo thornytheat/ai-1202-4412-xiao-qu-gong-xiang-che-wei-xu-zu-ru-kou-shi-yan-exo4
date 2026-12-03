@@ -28,8 +28,8 @@ class LeaseHandoffReceipts:
             raise Problem('receipt_missing', 'no receipt for the current reader', 404)
         return verified(stored[1], editions)
 
-    def write(self, permit_book_transaction, steward, renewal_case, digest, renewal_case_terms, renewal_hits, tenure_review, lease_record, binding):
-        tenancy_result = assemble(renewal_case, renewal_case_terms, renewal_hits, tenure_review, lease_record, binding, outcome_view)
+    def write(self, permit_book_transaction, steward, renewal_case, digest, renewal_case_terms, renewal_hits, tenure_review, lease_record, binding, conversation=None):
+        tenancy_result = assemble(renewal_case, renewal_case_terms, renewal_hits, tenure_review, lease_record, binding, outcome_view, conversation)
         permit_book_transaction.save_receipt(steward, renewal_case['request_id'], digest, tenancy_result)
         return json.loads(encoded(tenancy_result))
 

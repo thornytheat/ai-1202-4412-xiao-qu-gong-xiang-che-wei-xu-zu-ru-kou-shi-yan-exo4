@@ -12,6 +12,7 @@ from .renewal_trials.service import RenewalTrialsDeskDecision
 from .lease_handoff.contracts import LeaseHandoffBinding
 from .lease_handoff.service import LeaseHandoffReceipts
 from .renewal_trials.trials import Experiments
+from .turn_revision.service import TurnRevisionLedger
 
 
 class RenewDesk:
@@ -26,6 +27,7 @@ class RenewDesk:
         self.features = TenureSignalsObservations(settings)
         self.decider = RenewalTrialsDeskDecision(settings)
         self.receipts = LeaseHandoffReceipts(settings)
+        self.revisions = TurnRevisionLedger()
         self.experiments = Experiments()
         self.commands = {'stage': self.catalog.stage, 'publish': self.catalog.publish, 'restore': self.catalog.restore,
                          'lexicon': self.rewrite.update, 'restrictions': self.policies.update,
@@ -47,6 +49,15 @@ class RenewDesk:
             now = self.clock()
             return {renewal_name: {'active': permit_book_transaction.edition(renewal_name, at=now).marker, 'head': permit_book_transaction.edition(renewal_name).marker}
                     for renewal_name in self.streams}
+
+    def amend(self, lease_record_form, steward):
+        steward = key(steward, 'actor')
+        with self.ledger.transaction(writing=True) as permit_book_transaction:
+            now = self.clock()
+            head, duplicate = self.revisions.amend(permit_book_transaction, steward, lease_record_form, now)
+            return {'subject': head.subject, 'revision': head.revision, 'amend_id': head.amend_id,
+                    'origin_request': head.origin_request, 'district': head.district,
+                    'effective_at': head.happened, 'duplicate': duplicate}
 
     def _live(self, permit_book_transaction, now):
         live = {renewal_name: permit_book_transaction.edition(renewal_name, at=now).marker for renewal_name in self.streams}
@@ -98,9 +109,18 @@ class RenewDesk:
     def execute(self, journal, steward_principal, renewal_case, seen, live, digest):
         # One SQL snapshot covers every work stage, including the receipt at the end.
         instant = renewal_case['at']
-        actor_request = PermitScopeDemand.read(renewal_case,steward_principal)
+        prior_receipt = self.previous_turn(journal, steward_principal, renewal_case, seen, live)
+        conversation = self.revisions.resolve(journal, steward_principal, renewal_case, prior_receipt, instant)
+        effective_demand = dict(renewal_case)
+        if conversation.district is not None and 'district' not in effective_demand:
+            effective_demand['district'] = conversation.district
+        if conversation.category is not None and 'category' not in effective_demand:
+            effective_demand['category'] = conversation.category
+        if conversation.shift_hours is not None and 'shift_hours' not in effective_demand:
+            effective_demand['shift_hours'] = conversation.shift_hours
+        actor_request = PermitScopeDemand.read(effective_demand, steward_principal)
         published, renewal_entries = self.candidates_at(journal, actor_request, instant, seen)
-        memory = self.previous_turn(journal, steward_principal, renewal_case, seen, live)
+        memory = prior_receipt['context_terms'] if prior_receipt is not None else ()
         renewal_case_terms = self.rewrite.prepare(journal,renewal_case,instant,memory)
         clearance = self.policies.apply(journal,renewal_entries,renewal_case_terms,actor_request,instant)
         versions = dict(zip(('catalog','lexicon','restrictions'),(published,renewal_case_terms.edition,clearance.edition)))
@@ -111,18 +131,18 @@ class RenewDesk:
         versions.update(observations=lease_window_signals)
         lease_record_selection = self.decide_live(journal, actor_request, renewal_case, live, versions, seen, renewal_case_terms, results, renewal_candidates, feature_map)
         binding = LeaseHandoffBinding(versions,live,results.context_key)
-        return self.receipts.write(journal,steward_principal,renewal_case,digest,renewal_case_terms,results,clearance,lease_record_selection,binding)
+        return self.receipts.write(journal,steward_principal,renewal_case,digest,renewal_case_terms,results,clearance,lease_record_selection,binding,conversation)
 
 
     def previous_turn(self, journal, reader, renewal_case, now, versions):
         renewal_ref = renewal_case.get('from_request')
         if renewal_ref is None:
-            return ()
+            return None
         cached = self.receipts.retrieve(journal,reader,renewal_ref,versions)
         checked = self.receipts.recheck(journal,cached,reader,now,self.catalog,self.policies)
         if checked['as_of'] > renewal_case['at'] or checked['subject'] != renewal_case['subject']:
             raise Problem('invalid_conversation','previous turn must refer to same earlier subject',409)
-        return checked['context_terms']
+        return checked
 
     def decide_live(self, permit_book_transaction, renewal_case_demand, renewal_case, live, revisions, now, words, recall, renewal_entries, values):
         when = renewal_case['at']

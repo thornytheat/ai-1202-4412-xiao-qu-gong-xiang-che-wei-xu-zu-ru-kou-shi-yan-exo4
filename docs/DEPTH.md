@@ -13,6 +13,7 @@
 | M5 特征兼容 | 按采样和到达双时点读取审核小时，并提供明确的目录兜底。 | observations | `src/parkrenew/tenure_signals/contracts.py` `src/parkrenew/tenure_signals/history.py` `src/parkrenew/tenure_signals/service.py` | `tests/test_tenure_signals.py` |
 | M6 业务裁决 | 按照目录、匹配证据和实测信号编排经过互斥分组的车位续租入口。 | renew | `src/parkrenew/renewal_trials/contracts.py` `src/parkrenew/renewal_trials/selection.py` `src/parkrenew/renewal_trials/service.py` | `tests/test_renewal_trials.py` |
 | M7 签发和回读 | 生成经过互斥分组的车位续租入口的可追溯摘要，根据实时生效版本校验反馈与回读。 | receipt、feedback | `src/parkrenew/lease_handoff/contracts.py` `src/parkrenew/lease_handoff/audit.py` `src/parkrenew/lease_handoff/service.py` | `tests/test_lease_handoff.py` |
+| M8 续问改口 | 续问沿前序回执继承车区与时段；车区改口按单调版本幂等生效，并在续问时解析出实际生效条件。 | amend、from_request | `src/parkrenew/turn_revision/contracts.py` `src/parkrenew/turn_revision/service.py` | `tests/test_turn_revision.py` |
 
 ## 边界与回归验证
 
@@ -28,5 +29,6 @@
 | TRAP-50 | 两个通道原始分数尺度不同 | 原始分值较大的路线盖过其他候选 | 按名次融合并用固定输入对账 | `src/parkrenew/renewal_recall/matching.py` | `tests/test_renewal_recall.py::TestRecall::test_reciprocal_rank_resists_raw_score_scale` |
 | TRAP-53 | 无关的长查询和当前请求混跑 | 跨请求状态影响当前分数 | 每个查询用自己的词集合与上下文 | `src/parkrenew/renewal_recall/service.py` | `tests/test_renewal_recall.py::TestRecall::test_prior_query_does_not_change_scores_for_current_request` |
 | TRAP-54 | 更新词典、目录或权限后继续使用旧回执 | 新版本仍返回旧候选或旧证据 | 为索引键和回执绑定上游版本 | `src/parkrenew/lease_handoff/audit.py` | `tests/test_lease_handoff.py::TestReceipt::test_stale_receipt_rejected_even_on_repeat` |
+| TRAP-57 | 改口与续问并发、旧回执重试 | 旧车区被旧回执带回，或同一改口重复生效 | 改口按单调 revision 乐观并发并按 amend_id 幂等；续问解析时改口覆盖继承车区，显式车区优先 | `src/parkrenew/turn_revision/service.py` | `tests/test_turn_revision.py` |
 
 版本、金额和数量均以响应中的来源数据复核。单候选倒排分数与解析式对账，放大一路分数后名次融合结果须保持稳定。

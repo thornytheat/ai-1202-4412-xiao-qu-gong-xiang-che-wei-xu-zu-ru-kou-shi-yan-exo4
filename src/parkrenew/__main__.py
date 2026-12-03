@@ -36,6 +36,9 @@ def parser():
     receipt.add_argument('--actor', default='reader')
     feedback = commands.add_parser('feedback', help='record an action about a presented result')
     feedback.add_argument('input', type=Path)
+    amendment = commands.add_parser('amend', help='correct the parking district carried by an earlier turn')
+    amendment.add_argument('input', type=Path)
+    amendment.add_argument('--actor', default='reader')
     feedback.add_argument('--actor', default='reader')
     upload = commands.add_parser('load', help='apply a versioned operational document')
     upload.add_argument('operation', choices=('stage', 'publish', 'restore', 'lexicon', 'restrictions', 'observations', 'experiment'))
@@ -81,6 +84,8 @@ def command(args):
         return board.editions()
     if selected == 'receipt':
         return board.receipt(args.actor,args.request_id)
+    if selected == 'amend':
+        return board.amend(document(args.input),args.actor)
     if selected in ('load','feedback') or getattr(args,'input',None):
         raw = document(args.input)
         if selected == 'load':

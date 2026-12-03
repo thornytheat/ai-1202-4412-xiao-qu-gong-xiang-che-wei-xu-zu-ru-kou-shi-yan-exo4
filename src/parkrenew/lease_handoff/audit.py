@@ -9,7 +9,7 @@ from .contracts import LeaseHandoffBinding
 OUTPUT = 'renewal_entry'
 
 
-def assemble(renewal_case, renewal_case_terms, renewal_hits, tenure_review, lease_record, binding, lookup):
+def assemble(renewal_case, renewal_case_terms, renewal_hits, tenure_review, lease_record, binding, lookup, conversation=None):
     tenancy_result = lease_record.describe()
     receipts = dict(as_of=renewal_case['at'],request_id=renewal_case['request_id'],subject=renewal_case['subject'],
                     outcome=tenancy_result.pop('status'),details=tenancy_result,eligible_count=len(tenure_review.accepted))
@@ -20,8 +20,14 @@ def assemble(renewal_case, renewal_case_terms, renewal_hits, tenure_review, leas
     receipts['rejected'] = tenure_review.reasons
     receipts['retrieval'] = dict(fallback=renewal_hits.reason,channels=renewal_hits.channels,diagnostics=renewal_hits.diagnostics)
     receipts['query'] = {key:lease_window_value for key,lease_window_value in zip(('normalized','replacements','anchors'),(renewal_case_terms.text,renewal_case_terms.replacements,renewal_case_terms.anchors))}
+    # Keep the explicit filters a turn declared, so later follow-ups inherit the same demand.
+    for filter_name in ('district','category','shift_hours'):
+        if filter_name in renewal_case:
+            receipts['query'][filter_name] = renewal_case[filter_name]
     receipts['context_terms'] = list(dict.fromkeys(renewal_case_terms.terms+renewal_case_terms.context_terms))
     receipts['referenced_receipt'] = renewal_case.get('from_request') if renewal_case_terms.continuation else None
+    if conversation is not None:
+        receipts['conversation'] = conversation.describe()
     return receipts
 
 

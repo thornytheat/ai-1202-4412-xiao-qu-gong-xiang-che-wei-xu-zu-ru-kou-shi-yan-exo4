@@ -22,3 +22,11 @@
 
 `renewal_entry` 是最终列表，`selection` 是给社区共享停车运营的业务摘要。`rejected` 给出过滤原因汇总，未授权条目不参与候选统计。`binding` 记录目录、词典、限制和观测版本。上游换版后旧回执返回 `edition_changed`，客户端以新请求编号重新查询。反馈字段为 `request_id, action_id, kind, item_id, note`，同一 `action_id` 可安全重试。
 本服务支持 `experiment`，签发实验配置并按同一流量层去重。
+
+## 续问与改口（车区更正）
+
+续问通过 `from_request` 关联同读者、同 `subject` 的前序回执，并把前序的车区（`district`）、产权分区（`category`）和停车时段（`shift_hours`）作为继承条件；回执的 `conversation` 块给出本笔实际生效的条件及其来源（`current` 本笔显式、`prior_turn` 继承、`amendment` 改口覆盖）。
+
+`POST /api/renew/amend` 提交一次车区改口，字段为 `amend_id, subject, origin_request, district, expected_revision`，可选 `at`（UTC 秒，默认当前时刻）。改口以 `(principal, subject)` 维护单调 `revision`，`expected_revision` 必须等于当前头版本，否则返回 `stale_conversation_revision`（409）。同一 `amend_id` 的重试是幂等的：完全相同只生效一次并回 `duplicate: true`，载荷变化返回 `action_conflict`；把车区改成当前已生效车区返回 `amendment_without_change`。
+
+改口一旦生效，后续续问在没有显式车区时按改口后的车区检索，旧回执不会把查询带回已否认的车区；续问自己显式给出车区时（即使恰好等于原车区）以该续问为准。继承来的停车时段等条件在换区后仍沿用，但是否满足由查询服务按新车区重新裁决，不满足时计入 `shared_hours_mismatch` 等过滤原因。`at` 晚于查询时刻的改口不影响该历史查询；旧改口在后续再次改口后重试，也不会把头版本改回去。

@@ -91,6 +91,14 @@ CREATE TABLE IF NOT EXISTS exposures (
     PRIMARY KEY(layer, subject, edition)
 );
 CREATE INDEX IF NOT EXISTS exposures_window ON exposures(layer, edition, happened);
+CREATE TABLE IF NOT EXISTS turn_revisions (
+    principal TEXT NOT NULL, subject TEXT NOT NULL, revision INTEGER NOT NULL,
+    amend_id TEXT NOT NULL, origin_request TEXT NOT NULL, district TEXT NOT NULL,
+    happened INTEGER NOT NULL, signature TEXT NOT NULL,
+    PRIMARY KEY(principal, subject, revision),
+    UNIQUE(principal, amend_id)
+);
+CREATE INDEX IF NOT EXISTS turn_revision_seek ON turn_revisions(principal, subject, happened);
 '''
 
 
@@ -188,3 +196,21 @@ class RenewJournal:
     def save_action(self, steward_principal, action_id, request_id, item_id, kind, happened, extra):
         self.sql.execute('INSERT INTO actions VALUES (?,?,?,?,?,?,?)',
                          (steward_principal, action_id, request_id, item_id, kind, happened, encoded(extra)))
+
+    def turn_head(self, steward_principal, subject, *, at=None):
+        if at is None:
+            row = self.sql.execute('SELECT * FROM turn_revisions WHERE principal=? AND subject=? '
+                                   'ORDER BY revision DESC LIMIT 1', (steward_principal, subject)).fetchone()
+        else:
+            row = self.sql.execute('SELECT * FROM turn_revisions WHERE principal=? AND subject=? AND happened<=? '
+                                   'ORDER BY revision DESC LIMIT 1', (steward_principal, subject, at)).fetchone()
+        return dict(row) if row else None
+
+    def turn_amendment(self, steward_principal, amend_id):
+        row = self.sql.execute('SELECT * FROM turn_revisions WHERE principal=? AND amend_id=?',
+                               (steward_principal, amend_id)).fetchone()
+        return dict(row) if row else None
+
+    def save_turn_revision(self, steward_principal, subject, revision, amend_id, origin_request, district, happened, signature):
+        self.sql.execute('INSERT INTO turn_revisions VALUES (?,?,?,?,?,?,?,?)',
+                         (steward_principal, subject, revision, amend_id, origin_request, district, happened, signature))
